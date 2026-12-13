@@ -3,76 +3,162 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>K SCOPE | News Article</title>
+
     <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
 
-\<header>
-&#x20;   \<div class="main-header">
-&#x20;       \<div class="logo">
-&#x20;           K \<span>SCOPE\</span>
-&#x20;           \<small>NEWS. CONTEXT. PERSPECTIVE.\</small>
-&#x20;       \</div>
-&#x20;   \</div>
+<header>
+    <div class="main-header">
+        <div class="logo">
+            K <span>SCOPE</span>
+            <small>NEWS. CONTEXT. PERSPECTIVE.</small>
+        </div>
+    </div>
 
-```
-<nav class="navbar">
-    <a href="index.html">HOME</a>
-    <a href="category.html?name=Politics">POLITICS</a>
-    <a href="category.html?name=Sports">SPORTS</a>
-    <a href="category.html?name=Technology">TECHNOLOGY</a>
-    <a href="category.html?name=Business">BUSINESS</a>
-    <a href="category.html?name=Opinion">OPINION</a>
-    <a href="category.html?name=Counties">COUNTIES</a>
-</nav>
-```
+    <nav class="navbar">
+        <a href="index.html">HOME</a>
+        <a href="category.html?name=Politics">POLITICS</a>
+        <a href="category.html?name=Sports">SPORTS</a>
+        <a href="category.html?name=Technology">TECHNOLOGY</a>
+        <a href="category.html?name=Business">BUSINESS</a>
+        <a href="category.html?name=Opinion">OPINION</a>
+        <a href="category.html?name=Counties">COUNTIES</a>
+    </nav>
+</header>
 
-\</header>
+<main class="article-container">
 
-\<main class="article-container">
+    <div class="article-category" id="category">NEWS</div>
 
-```
-<div class="article-category" id="category">NEWS</div>
+    <h1 id="article-title">Loading article...</h1>
 
-<h1 id="article-title">Latest News</h1>
-
-<p class="article-date">K SCOPE | Latest Updates</p>
-
-<div class="article-image">
-    NEWS IMAGE
-</div>
-
-<div class="article-body">
-    <p>
-        Welcome to K SCOPE. This is where the full news article
-        will appear when a journalist publishes a story.
+    <p class="article-date" id="article-date">
+        K SCOPE | Latest Updates
     </p>
 
-    <p>
-        K SCOPE brings you the latest news, developments and
-        important stories from Kenya and around the world.
-    </p>
-</div>
+    <div class="article-image" id="article-image"></div>
 
-<a href="index.html" class="back-home">← Back to Home</a>
-```
+    <div class="article-body" id="article-body">
+        Please wait while the article loads.
+    </div>
 
-\</main>
+    <a href="index.html" class="back-home">← Back to Home</a>
+
+</main>
 
 <script>
-    const params = new URLSearchParams(window.location.search);
 
-    const title = params.get("title");
-    const category = params.get("category");
+const API_URL = "http://localhost:5000/api/articles";
 
-    if (title) {
-        document.getElementById("article-title").textContent = title;
+const params = new URLSearchParams(window.location.search);
+const articleId = params.get("id");
+
+const titleEl = document.getElementById("article-title");
+const categoryEl = document.getElementById("category");
+const dateEl = document.getElementById("article-date");
+const imageEl = document.getElementById("article-image");
+const bodyEl = document.getElementById("article-body");
+
+function getRelativeTime(date) {
+    if (!date) return "Date unavailable";
+
+    const published = new Date(date);
+
+    if (isNaN(published.getTime())) {
+        return "Date unavailable";
     }
 
-    if (category) {
-        document.getElementById("category").textContent = category;
+    const seconds = Math.floor((new Date() - published) / 1000);
+
+    if (seconds < 60) return "Just now";
+
+    const minutes = Math.floor(seconds / 60);
+
+    if (minutes < 60) {
+        return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
     }
+
+    const hours = Math.floor(minutes / 60);
+
+    if (hours < 24) {
+        return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+    }
+
+    const days = Math.floor(hours / 24);
+
+    if (days === 1) return "Yesterday";
+
+    if (days < 7) return `${days} days ago`;
+
+    return published.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
+}
+
+async function loadArticle() {
+
+    if (!articleId) {
+        titleEl.textContent = "Article not found";
+        bodyEl.textContent = "No article ID was provided.";
+        return;
+    }
+
+    try {
+
+        const response = await fetch(`${API_URL}/${encodeURIComponent(articleId)}`);
+
+        const article = await response.json();
+
+        if (!response.ok) {
+            throw new Error(article.message || "Article could not be loaded.");
+        }
+
+        titleEl.textContent = article.title;
+        categoryEl.textContent = article.category;
+
+        dateEl.textContent =
+            "K SCOPE | " + getRelativeTime(article.created_at);
+
+        bodyEl.textContent = article.content;
+
+        imageEl.innerHTML = "";
+
+        if (article.image_url) {
+
+            const img = document.createElement("img");
+
+            img.src = article.image_url;
+            img.alt = article.title;
+            img.style.width = "100%";
+            img.style.height = "auto";
+            img.style.objectFit = "cover";
+
+            imageEl.appendChild(img);
+
+        }
+
+        document.title = article.title + " | K SCOPE";
+
+    } catch (error) {
+
+        console.error("Article loading error:", error);
+
+        titleEl.textContent = "Unable to load article";
+        bodyEl.textContent = error.message;
+
+    }
+}
+
+loadArticle();
+
 </script>
 
-\</body> \</html>
+</body>
+</html>
+```
