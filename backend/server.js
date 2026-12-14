@@ -12,13 +12,14 @@ app.use(helmet({
 
 const articlesRouter = require("./routes/articles");
 const authRouter = require("./routes/auth");
-const aiRouter = require("./routes/ai");
+
 
 app.use(cors({
     origin: [
+        process.env.FRONTEND_URL,
         "http://127.0.0.1:5500",
         "http://localhost:5500"
-    ],
+    ].filter(Boolean),
     methods: ["GET", "POST", "PUT", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"]
 }));
@@ -28,7 +29,7 @@ app.use(express.json({ limit: "10mb" }));
 // API ROUTES
 app.use("/api/articles", articlesRouter);
 app.use("/api/auth", authRouter);
-app.use("/api/ai", aiRouter);
+
 
 // STATIC UPLOADS
 app.use("/uploads", express.static("uploads"));
