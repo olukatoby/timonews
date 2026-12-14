@@ -1,5 +1,4 @@
-const API_URL = "http://localhost:5000/api/articles";
-
+const API_URL = "https://timonews-backend.onrender.com/api/articles";
 const newsList = document.getElementById("news-list");
 const newsGrid = document.getElementById("published-news-grid");
 
