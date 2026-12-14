@@ -2,7 +2,7 @@ const newsForm = document.getElementById("newsForm");
 const message = document.getElementById("message");
 const articlesList = document.getElementById("articles-list");
 
-const API_URL = "http://localhost:5000/api/articles";
+const API_URL = "https://timonews-backend.onrender.com/api/articles";
 const adminToken = sessionStorage.getItem("adminToken");
 
 // Check admin session
