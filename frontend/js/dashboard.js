@@ -2,7 +2,7 @@ const newsForm = document.getElementById("newsForm");
 const message = document.getElementById("message");
 const articlesList = document.getElementById("articles-list");
 
-const API_URL = "http://localhost:5000/api/articles";
+const API_URL = "https://timonews-backend.onrender.com/api/articles";
 const adminToken = sessionStorage.getItem("adminToken");
 
 // Check admin session
@@ -45,6 +45,9 @@ if (newsForm) {
         const content = document.getElementById("content").value.trim();
         const imageFile = document.getElementById("image")?.files[0];
 
+        // Check whether Breaking News is selected
+        const isBreaking = document.getElementById("isBreaking")?.checked || false;
+
         try {
             let image_url = null;
 
@@ -71,7 +74,8 @@ if (newsForm) {
                     category,
                     content,
                     image_url,
-                    author: "K SCOPE"
+                    author: "K SCOPE",
+                    is_breaking: isBreaking
                 })
             });
 
@@ -83,7 +87,11 @@ if (newsForm) {
                 throw new Error(result.message || "Publishing failed.");
             }
 
-            showMessage("Article published successfully!");
+            showMessage(
+                isBreaking
+                    ? "Breaking News published successfully! It will remain in the ticker for six hours."
+                    : "Article published successfully!"
+            );
 
             newsForm.reset();
             loadArticles();
@@ -117,7 +125,8 @@ async function editArticle(article) {
                 title: title.trim(),
                 category: category.trim(),
                 content: content.trim(),
-                image_url: article.image_url || null
+                image_url: article.image_url || null,
+                is_breaking: article.is_breaking === true
             })
         });
 
@@ -182,7 +191,6 @@ async function loadArticles() {
 
         const articles = await response.json();
 
-        // Update statistics
         document.getElementById("totalArticles").textContent =
             articles.length;
 
@@ -221,6 +229,21 @@ async function loadArticles() {
                 article.created_at
             ).toLocaleDateString();
 
+            const breakingStatus = document.createElement("p");
+
+            if (
+                article.is_breaking === true &&
+                article.breaking_until &&
+                new Date(article.breaking_until) > new Date()
+            ) {
+                breakingStatus.textContent = "BREAKING NEWS - Active";
+                breakingStatus.style.color = "#ff3333";
+                breakingStatus.style.fontWeight = "bold";
+            } else {
+                breakingStatus.textContent = "Regular News";
+                breakingStatus.style.color = "#aaa";
+            }
+
             const editButton = document.createElement("button");
             editButton.textContent = "Edit Article";
             editButton.onclick = () => editArticle(article);
@@ -236,6 +259,7 @@ async function loadArticles() {
                 category,
                 author,
                 date,
+                breakingStatus,
                 editButton,
                 deleteButton
             );

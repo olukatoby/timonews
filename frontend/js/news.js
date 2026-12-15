@@ -1,10 +1,12 @@
 const API_URL = "https://timonews-backend.onrender.com/api/articles";
+
 const newsList = document.getElementById("news-list");
 const newsGrid = document.getElementById("published-news-grid");
+const breakingNewsList = document.getElementById("breaking-news-list");
 
 let allArticles = [];
 
-// Convert publishing date into relative time
+// RELATIVE TIME
 function getRelativeTime(date) {
     if (!date) return "";
 
@@ -12,8 +14,7 @@ function getRelativeTime(date) {
 
     if (isNaN(published.getTime())) return "";
 
-    const now = new Date();
-    const seconds = Math.floor((now - published) / 1000);
+    const seconds = Math.floor((new Date() - published) / 1000);
 
     if (seconds < 60) return "Just now";
 
@@ -42,7 +43,8 @@ function getRelativeTime(date) {
     });
 }
 
-// Display articles
+
+// DISPLAY NEWS ARTICLES
 function renderArticles(container, articles) {
     if (!container) return;
 
@@ -51,21 +53,27 @@ function renderArticles(container, articles) {
         return;
     }
 
-    container.innerHTML = articles.map(article => `
+    container.innerHTML = articles.map((article, index) => `
         <article class="news-card">
 
             ${(article.image_url || article.image) ? `
                 <img
                     src="${article.image_url || article.image}"
-                    alt="${article.title}"
-                    style="width:100%; height:200px; object-fit:cover;"
+                    alt="${article.title || "News image"}"
+                    width="600"
+                    height="400"
+                    loading="${index === 0 ? "eager" : "lazy"}"
+                    fetchpriority="${index === 0 ? "high" : "auto"}"
+                    decoding="async"
+                    style="width:100%; height:200px; object-fit:cover; display:block;"
                 >
             ` : ""}
 
             <div class="news-info">
-                <span>${article.category}</span>
 
-                <h3>${article.title}</h3>
+                <span>${article.category || ""}</span>
+
+                <h3>${article.title || ""}</h3>
 
                 <p>${(article.content || "").substring(0, 120)}...</p>
 
@@ -76,7 +84,9 @@ function renderArticles(container, articles) {
 
                 <br>
 
-                <a href="article.html?id=${article.id}">Read More</a>
+                <a href="article.html?id=${encodeURIComponent(article.id)}">
+                    Read More
+                </a>
 
             </div>
 
@@ -84,7 +94,8 @@ function renderArticles(container, articles) {
     `).join("");
 }
 
-// Load articles from backend
+
+// LOAD PUBLISHED ARTICLES
 async function loadArticles() {
     try {
         const response = await fetch(API_URL);
@@ -95,19 +106,17 @@ async function loadArticles() {
 
         allArticles = await response.json();
 
-        // Homepage
         if (newsGrid) {
             renderArticles(newsGrid, allArticles);
         }
 
-        // Category page
         if (newsList) {
             const params = new URLSearchParams(window.location.search);
             const category = params.get("name");
 
             const filteredArticles = allArticles.filter(article =>
                 !category ||
-                article.category.toLowerCase() === category.toLowerCase()
+                (article.category || "").toLowerCase() === category.toLowerCase()
             );
 
             renderArticles(newsList, filteredArticles);
@@ -117,24 +126,86 @@ async function loadArticles() {
         console.error("News loading error:", error);
 
         if (newsGrid) {
-            newsGrid.innerHTML = "<p>Unable to load news. Please try again.</p>";
+            newsGrid.innerHTML =
+                "<p>Unable to load news. Please try again.</p>";
         }
 
         if (newsList) {
-            newsList.innerHTML = "<p>Unable to load news. Please try again.</p>";
+            newsList.innerHTML =
+                "<p>Unable to load news. Please try again.</p>";
         }
     }
 }
 
-// Search articles by headline, category or content
+
+// LOAD BREAKING NEWS
+async function loadBreakingNews() {
+    if (!breakingNewsList) return;
+
+    try {
+        const response = await fetch(`${API_URL}/breaking`);
+
+        if (!response.ok) {
+            throw new Error("Failed to load breaking news");
+        }
+
+        const breakingArticles = await response.json();
+
+        breakingNewsList.replaceChildren();
+
+        if (!Array.isArray(breakingArticles) || breakingArticles.length === 0) {
+            const message = document.createElement("span");
+            message.textContent = "No breaking news at the moment.";
+            breakingNewsList.appendChild(message);
+            return;
+        }
+
+        breakingArticles.forEach((article, index) => {
+
+            const link = document.createElement("a");
+
+            link.href = `article.html?id=${encodeURIComponent(article.id)}`;
+            link.textContent = article.title;
+            link.className = "breaking-headline";
+
+            link.setAttribute(
+                "aria-label",
+                `Read breaking news: ${article.title}`
+            );
+
+            breakingNewsList.appendChild(link);
+
+            if (index < breakingArticles.length - 1) {
+                const separator = document.createElement("span");
+
+                separator.textContent = "  |  ";
+                separator.className = "breaking-separator";
+
+                breakingNewsList.appendChild(separator);
+            }
+
+        });
+
+    } catch (error) {
+        console.error("Breaking news loading error:", error);
+
+        breakingNewsList.replaceChildren();
+
+        const message = document.createElement("span");
+        message.textContent = "Breaking news is temporarily unavailable.";
+
+        breakingNewsList.appendChild(message);
+    }
+}
+
+
+// SEARCH NEWS
 function searchNews() {
     const input = document.getElementById("searchInput");
 
-    if (!input) return;
+    if (!input || !newsGrid) return;
 
     const searchTerm = input.value.toLowerCase().trim();
-
-    if (!newsGrid) return;
 
     const results = allArticles.filter(article => {
         const title = (article.title || "").toLowerCase();
@@ -151,7 +222,8 @@ function searchNews() {
     renderArticles(newsGrid, results);
 }
 
-// Search when visitor presses Enter
+
+// SEARCH USING ENTER KEY
 const searchInput = document.getElementById("searchInput");
 
 if (searchInput) {
@@ -163,16 +235,30 @@ if (searchInput) {
     });
 }
 
-// Load articles when page opens
+
+// LOAD NEWS
 loadArticles();
 
-// Automatically update publishing times every minute
+
+// LOAD BREAKING NEWS
+loadBreakingNews();
+
+
+// REFRESH BREAKING NEWS EVERY 30 SECONDS
+setInterval(loadBreakingNews, 30000);
+
+
+// UPDATE RELATIVE PUBLISHING TIMES
 setInterval(() => {
+
     document.querySelectorAll(".publish-time").forEach(element => {
+
         const date = element.getAttribute("data-date");
 
         if (date) {
             element.textContent = getRelativeTime(date);
         }
+
     });
+
 }, 60000);

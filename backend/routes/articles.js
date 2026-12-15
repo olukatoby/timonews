@@ -34,6 +34,26 @@ function checkValidation(req, res, next) {
     next();
 }
 
+// GET ACTIVE BREAKING NEWS (PUBLIC)
+router.get("/breaking", async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT id, title, created_at, breaking_until
+             FROM articles
+             WHERE published = TRUE
+             AND is_breaking = TRUE
+             AND breaking_until > NOW()
+             ORDER BY created_at DESC`
+        );
+
+        res.json(result.rows);
+
+    } catch (error) {
+        console.error("GET BREAKING NEWS ERROR:", error.message);
+        res.status(500).json({ message: error.message });
+    }
+});
+
 // GET ALL PUBLISHED ARTICLES (PUBLIC)
 router.get("/", async (req, res) => {
     try {
@@ -42,6 +62,7 @@ router.get("/", async (req, res) => {
         );
 
         res.json(result.rows);
+
     } catch (error) {
         console.error("GET ARTICLES ERROR:", error.message);
         res.status(500).json({ message: error.message });
@@ -57,10 +78,13 @@ router.get("/:id", async (req, res) => {
         );
 
         if (result.rows.length === 0) {
-            return res.status(404).json({ message: "Article not found" });
+            return res.status(404).json({
+                message: "Article not found"
+            });
         }
 
         res.json(result.rows[0]);
+
     } catch (error) {
         console.error("GET ARTICLE ERROR:", error.message);
         res.status(500).json({ message: error.message });
@@ -70,20 +94,40 @@ router.get("/:id", async (req, res) => {
 // PUBLISH ARTICLE (ADMIN ONLY)
 router.post("/", verifyAdmin, validateArticle, checkValidation, async (req, res) => {
     try {
-        const { title, category, content, image_url, author } = req.body;
+        const {
+            title,
+            category,
+            content,
+            image_url,
+            author,
+            is_breaking
+        } = req.body;
+
+        const breaking = is_breaking === true;
 
         const result = await pool.query(
             `INSERT INTO articles
-            (title, category, content, image_url, author)
-            VALUES ($1, $2, $3, $4, $5)
+            (title, category, content, image_url, author, is_breaking, breaking_until)
+            VALUES ($1, $2, $3, $4, $5, $6,
+                CASE WHEN $6 = TRUE
+                THEN NOW() + INTERVAL '6 hours'
+                ELSE NULL END)
             RETURNING *`,
-            [title, category, content, image_url || null, author || "K SCOPE"]
+            [
+                title,
+                category,
+                content,
+                image_url || null,
+                author || "K SCOPE",
+                breaking
+            ]
         );
 
         res.status(201).json({
             message: "Article published successfully!",
             article: result.rows[0]
         });
+
     } catch (error) {
         console.error("PUBLISH ERROR:", error.message);
         res.status(500).json({ message: error.message });
@@ -93,27 +137,50 @@ router.post("/", verifyAdmin, validateArticle, checkValidation, async (req, res)
 // EDIT ARTICLE (ADMIN ONLY)
 router.put("/:id", verifyAdmin, validateArticle, checkValidation, async (req, res) => {
     try {
-        const { title, category, content, image_url } = req.body;
+        const {
+            title,
+            category,
+            content,
+            image_url,
+            is_breaking
+        } = req.body;
+
+        const breaking = is_breaking === true;
 
         const result = await pool.query(
             `UPDATE articles
              SET title = $1,
                  category = $2,
                  content = $3,
-                 image_url = $4
-             WHERE id = $5
+                 image_url = $4,
+                 is_breaking = $5,
+                 breaking_until = CASE
+                    WHEN $5 = TRUE THEN NOW() + INTERVAL '6 hours'
+                    ELSE NULL
+                 END
+             WHERE id = $6
              RETURNING *`,
-            [title, category, content, image_url || null, req.params.id]
+            [
+                title,
+                category,
+                content,
+                image_url || null,
+                breaking,
+                req.params.id
+            ]
         );
 
         if (result.rows.length === 0) {
-            return res.status(404).json({ message: "Article not found" });
+            return res.status(404).json({
+                message: "Article not found"
+            });
         }
 
         res.json({
             message: "Article updated successfully!",
             article: result.rows[0]
         });
+
     } catch (error) {
         console.error("UPDATE ERROR:", error.message);
         res.status(500).json({ message: error.message });
@@ -129,10 +196,15 @@ router.delete("/:id", verifyAdmin, async (req, res) => {
         );
 
         if (result.rows.length === 0) {
-            return res.status(404).json({ message: "Article not found" });
+            return res.status(404).json({
+                message: "Article not found"
+            });
         }
 
-        res.json({ message: "Article deleted successfully!" });
+        res.json({
+            message: "Article deleted successfully!"
+        });
+
     } catch (error) {
         console.error("DELETE ERROR:", error.message);
         res.status(500).json({ message: error.message });

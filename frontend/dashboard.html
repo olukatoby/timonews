@@ -120,6 +120,36 @@
             resize: vertical;
         }
 
+        .breaking-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 22px;
+            padding: 16px;
+            background: #250909;
+            border: 1px solid #d00000;
+            border-radius: 5px;
+        }
+
+        .breaking-option input {
+            width: 20px;
+            height: 20px;
+            accent-color: #d00000;
+            cursor: pointer;
+        }
+
+        .breaking-option label {
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .breaking-option small {
+            display: block;
+            color: #bbb;
+            margin-top: 5px;
+            font-weight: normal;
+        }
+
         button {
             margin-top: 20px;
             padding: 13px 25px;
@@ -207,8 +237,12 @@
         <form id="newsForm">
 
             <label for="title">Article Headline</label>
-            <input type="text" id="title"
-                   placeholder="Enter news headline" required>
+            <input
+                type="text"
+                id="title"
+                placeholder="Enter news headline"
+                required
+            >
 
             <label for="category">News Category</label>
             <select id="category" required>
@@ -225,9 +259,23 @@
             <input type="file" id="image" accept="image/*">
 
             <label for="content">Article Content</label>
-            <textarea id="content"
-                      placeholder="Write your news story here..."
-                      required></textarea>
+            <textarea
+                id="content"
+                placeholder="Write your news story here..."
+                required
+            ></textarea>
+
+            <div class="breaking-option">
+                <input type="checkbox" id="isBreaking">
+
+                <label for="isBreaking">
+                    Mark as Breaking News
+                    <small>
+                        Display this headline in the breaking-news ticker
+                        for six hours.
+                    </small>
+                </label>
+            </div>
 
             <button type="submit">Publish Article</button>
 

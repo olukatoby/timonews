@@ -1,11 +1,10 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>TimoNews | News Article</title>
+    <title>K SCOPE | News Article</title>
 
     <link rel="stylesheet" href="css/style.css">
 </head>
@@ -15,7 +14,7 @@
 <header>
     <div class="main-header">
         <div class="logo">
-            Timo<span>News</span>
+            K SCOPE
             <small>NEWS. CONTEXT. PERSPECTIVE.</small>
         </div>
     </div>
@@ -38,7 +37,7 @@
     <h1 id="article-title">Loading article...</h1>
 
     <p class="article-date" id="article-date">
-        TimoNews | Latest Updates
+        K SCOPE | Latest Updates
     </p>
 
     <div class="article-image" id="article-image"></div>
@@ -46,6 +45,10 @@
     <div class="article-body" id="article-body">
         Please wait while the article loads.
     </div>
+
+    <p id="article-author" style="margin-top: 25px; font-weight: bold;">
+        Published by Timothy Papa
+    </p>
 
     <a href="index.html" class="back-home">← Back to Home</a>
 
@@ -63,6 +66,7 @@ const categoryEl = document.getElementById("category");
 const dateEl = document.getElementById("article-date");
 const imageEl = document.getElementById("article-image");
 const bodyEl = document.getElementById("article-body");
+const authorEl = document.getElementById("article-author");
 
 function getRelativeTime(date) {
     if (!date) return "Date unavailable";
@@ -124,9 +128,11 @@ async function loadArticle() {
         categoryEl.textContent = article.category;
 
         dateEl.textContent =
-            "TimoNews | " + getRelativeTime(article.created_at);
+            "K SCOPE | " + getRelativeTime(article.created_at);
 
         bodyEl.textContent = article.content;
+
+        authorEl.textContent = "Published by Timothy Papa";
 
         imageEl.innerHTML = "";
 
@@ -144,7 +150,7 @@ async function loadArticle() {
 
         }
 
-        document.title = article.title + " | TimoNews";
+        document.title = article.title + " | K SCOPE";
 
     } catch (error) {
 
@@ -162,4 +168,3 @@ loadArticle();
 
 </body>
 </html>
-```
