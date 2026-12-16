@@ -13,7 +13,16 @@ const validateArticle = [
         .withMessage("Title must not exceed 200 characters."),
 
     body("category")
-        .isIn(["Politics", "Sports", "Technology", "Business", "Opinion", "Counties"])
+        .isIn([
+            "Politics",
+            "Entertainment",
+            "Sports",
+            "Technology",
+            "Business",
+            "Opinion",
+            "Counties",
+            "World"
+        ])
         .withMessage("Invalid article category."),
 
     body("content")
@@ -34,7 +43,8 @@ function checkValidation(req, res, next) {
     next();
 }
 
-// GET ACTIVE BREAKING NEWS (PUBLIC)
+
+// GET ACTIVE BREAKING NEWS
 router.get("/breaking", async (req, res) => {
     try {
         const result = await pool.query(
@@ -50,30 +60,59 @@ router.get("/breaking", async (req, res) => {
 
     } catch (error) {
         console.error("GET BREAKING NEWS ERROR:", error.message);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: "Unable to load breaking news." });
     }
 });
 
-// GET ALL PUBLISHED ARTICLES (PUBLIC)
+
+// GET TRENDING NEWS
+router.get("/trending", async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT *
+             FROM articles
+             WHERE published = TRUE
+             ORDER BY views DESC, created_at DESC
+             LIMIT 4`
+        );
+
+        res.json(result.rows);
+
+    } catch (error) {
+        console.error("GET TRENDING NEWS ERROR:", error.message);
+        res.status(500).json({ message: "Unable to load trending news." });
+    }
+});
+
+
+// GET ALL PUBLISHED ARTICLES
 router.get("/", async (req, res) => {
     try {
         const result = await pool.query(
-            "SELECT * FROM articles WHERE published = TRUE ORDER BY created_at DESC"
+            `SELECT *
+             FROM articles
+             WHERE published = TRUE
+             ORDER BY created_at DESC`
         );
 
         res.json(result.rows);
 
     } catch (error) {
         console.error("GET ARTICLES ERROR:", error.message);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: "Unable to load articles." });
     }
 });
 
-// GET ONE ARTICLE (PUBLIC)
+
+// GET ONE ARTICLE AND COUNT ITS VIEW
 router.get("/:id", async (req, res) => {
     try {
         const result = await pool.query(
-            "SELECT * FROM articles WHERE id = $1 AND published = TRUE",
+            `UPDATE articles
+             SET views = COALESCE(views, 0) + 1
+             WHERE id = $1
+             AND published = TRUE
+             RETURNING *`,
             [req.params.id]
         );
 
@@ -87,11 +126,12 @@ router.get("/:id", async (req, res) => {
 
     } catch (error) {
         console.error("GET ARTICLE ERROR:", error.message);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: "Unable to load article." });
     }
 });
 
-// PUBLISH ARTICLE (ADMIN ONLY)
+
+// PUBLISH ARTICLE
 router.post("/", verifyAdmin, validateArticle, checkValidation, async (req, res) => {
     try {
         const {
@@ -107,11 +147,23 @@ router.post("/", verifyAdmin, validateArticle, checkValidation, async (req, res)
 
         const result = await pool.query(
             `INSERT INTO articles
-            (title, category, content, image_url, author, is_breaking, breaking_until)
-            VALUES ($1, $2, $3, $4, $5, $6,
+            (
+                title,
+                category,
+                content,
+                image_url,
+                author,
+                is_breaking,
+                breaking_until,
+                views
+            )
+            VALUES (
+                $1, $2, $3, $4, $5, $6,
                 CASE WHEN $6 = TRUE
                 THEN NOW() + INTERVAL '6 hours'
-                ELSE NULL END)
+                ELSE NULL END,
+                0
+            )
             RETURNING *`,
             [
                 title,
@@ -130,11 +182,12 @@ router.post("/", verifyAdmin, validateArticle, checkValidation, async (req, res)
 
     } catch (error) {
         console.error("PUBLISH ERROR:", error.message);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: "Unable to publish article." });
     }
 });
 
-// EDIT ARTICLE (ADMIN ONLY)
+
+// EDIT ARTICLE
 router.put("/:id", verifyAdmin, validateArticle, checkValidation, async (req, res) => {
     try {
         const {
@@ -155,7 +208,8 @@ router.put("/:id", verifyAdmin, validateArticle, checkValidation, async (req, re
                  image_url = $4,
                  is_breaking = $5,
                  breaking_until = CASE
-                    WHEN $5 = TRUE THEN NOW() + INTERVAL '6 hours'
+                    WHEN $5 = TRUE
+                    THEN NOW() + INTERVAL '6 hours'
                     ELSE NULL
                  END
              WHERE id = $6
@@ -183,11 +237,12 @@ router.put("/:id", verifyAdmin, validateArticle, checkValidation, async (req, re
 
     } catch (error) {
         console.error("UPDATE ERROR:", error.message);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: "Unable to update article." });
     }
 });
 
-// DELETE ARTICLE (ADMIN ONLY)
+
+// DELETE ARTICLE
 router.delete("/:id", verifyAdmin, async (req, res) => {
     try {
         const result = await pool.query(
@@ -207,8 +262,9 @@ router.delete("/:id", verifyAdmin, async (req, res) => {
 
     } catch (error) {
         console.error("DELETE ERROR:", error.message);
-        res.status(500).json({ message: error.message });
+        res.status(500).json({ message: "Unable to delete article." });
     }
 });
+
 
 module.exports = router;

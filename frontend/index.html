@@ -1,16 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>K SCOPE | Kenya's News Platform</title>
 
-    <meta name="description" content="Read the latest verified news from Kenya and around the world. Politics, sports, business, technology and breaking news from K SCOPE.">
+    <meta name="description" content="Latest breaking news, politics, entertainment, business, sports and technology from Kenya and around the world.">
 
     <meta name="robots" content="index, follow">
-
     <meta name="theme-color" content="#111111">
 
     <link rel="stylesheet" href="css/style.css">
@@ -18,131 +16,176 @@
 
 <body>
 
-    <!-- HEADER -->
-    <header>
+<header class="site-header">
 
-        <div class="top-header">
-            <p>Kenya's Digital News Platform</p>
-            <p>News. Context. Perspective.</p>
+    <div class="header-top">
+        <div class="header-tagline">
+            Kenya's Digital News Platform
         </div>
 
-        <div class="main-header">
-
-            <div class="logo">
-                K <span>SCOPE</span>
-                <small>NEWS. CONTEXT. PERSPECTIVE.</small>
-            </div>
-
-            <p class="tagline">News. Context. Perspective.</p>
-
+        <div class="logo">
+            K <span>SCOPE</span>
+            <small>NEWS. CONTEXT. PERSPECTIVE.</small>
         </div>
 
-        <!-- NAVIGATION -->
-        <nav class="navbar" id="navigation" aria-label="Main navigation">
-
-            <a href="index.html">HOME</a>
-            <a href="category.html?name=Politics">POLITICS</a>
-            <a href="category.html?name=Sports">SPORTS</a>
-            <a href="category.html?name=Technology">TECHNOLOGY</a>
-            <a href="category.html?name=Business">BUSINESS</a>
-            <a href="category.html?name=Opinion">OPINION</a>
-            <a href="category.html?name=Counties">COUNTIES</a>
-            <a href="about.html">ABOUT US</a>
-            <a href="contact.html">CONTACT US</a>
-
-        </nav>
-
-        <!-- SEARCH -->
         <div class="search-container">
-
             <input
                 type="text"
                 id="searchInput"
-                placeholder="Search K SCOPE news..."
+                placeholder="Search news..."
                 aria-label="Search news"
             >
-
-            <button type="button" onclick="searchNews()">
-                SEARCH
-            </button>
-
+            <button type="button" onclick="searchNews()">SEARCH</button>
         </div>
+    </div>
 
-    </header>
+    <nav class="navbar" id="navigation" aria-label="Main navigation">
+        <a href="index.html">HOME</a>
+        <a href="category.html?name=Politics">POLITICS</a>
+        <a href="category.html?name=Entertainment">ENTERTAINMENT</a>
+        <a href="category.html?name=Sports">SPORTS</a>
+        <a href="category.html?name=Technology">TECHNOLOGY</a>
+        <a href="category.html?name=Business">BUSINESS</a>
+        <a href="category.html?name=Opinion">OPINION</a>
+        <a href="category.html?name=Counties">COUNTIES</a>
+        <a href="category.html?name=World">WORLD</a>
+    </nav>
 
+</header>
 
-    <!-- BREAKING NEWS TICKER -->
+<main class="homepage-container">
+
+    <!-- ADVERTISEMENT -->
+    <section class="advertisement" aria-label="Advertisement">
+        <span>ADVERTISEMENT</span>
+        <div class="advertisement-content">
+            Your advertisement could appear here
+        </div>
+    </section>
+
+    <!-- BREAKING NEWS -->
     <section class="breaking-news" aria-label="Breaking News">
-
         <strong>BREAKING NEWS</strong>
 
         <div id="breaking-news-list" aria-live="polite">
             <span>Loading breaking news...</span>
         </div>
+    </section>
+
+    <!-- LATEST NEWS -->
+    <section class="homepage-section">
+
+        <div class="section-heading">
+            <h2>LATEST NEWS</h2>
+            <span>Published within the last 7 hours</span>
+        </div>
+
+        <div class="news-grid" id="published-news-grid">
+            Loading latest news...
+        </div>
 
     </section>
 
+    <!-- TRENDING NEWS -->
+    <section class="homepage-section">
 
-    <!-- MAIN CONTENT -->
-    <main>
+        <div class="section-heading">
+            <h2>TRENDING NEWS</h2>
+            <span>Most-read stories</span>
+        </div>
 
-        <!-- LATEST NEWS -->
-        <section class="main-content">
+        <div class="news-grid" id="trending-news-grid">
+            Loading trending news...
+        </div>
 
-            <div class="section-heading">
+    </section>
 
-                <h1>LATEST NEWS</h1>
+    <!-- POLITICS -->
+    <section class="homepage-section category-section">
+        <div class="section-heading">
+            <h2>POLITICS</h2>
+            <a href="category.html?name=Politics">VIEW ALL →</a>
+        </div>
+        <div class="news-grid category-grid" id="politics-news"></div>
+    </section>
 
-                <span></span>
+    <!-- ENTERTAINMENT -->
+    <section class="homepage-section category-section">
+        <div class="section-heading">
+            <h2>ENTERTAINMENT</h2>
+            <a href="category.html?name=Entertainment">VIEW ALL →</a>
+        </div>
+        <div class="news-grid category-grid" id="entertainment-news"></div>
+    </section>
 
-            </div>
+    <!-- COUNTIES -->
+    <section class="homepage-section category-section">
+        <div class="section-heading">
+            <h2>COUNTIES</h2>
+            <a href="category.html?name=Counties">VIEW ALL →</a>
+        </div>
+        <div class="news-grid category-grid" id="counties-news"></div>
+    </section>
 
-            <div class="news-grid" id="published-news-grid"></div>
+    <!-- SPORTS -->
+    <section class="homepage-section category-section">
+        <div class="section-heading">
+            <h2>SPORTS</h2>
+            <a href="category.html?name=Sports">VIEW ALL →</a>
+        </div>
+        <div class="news-grid category-grid" id="sports-news"></div>
+    </section>
 
-        </section>
+    <!-- BUSINESS -->
+    <section class="homepage-section category-section">
+        <div class="section-heading">
+            <h2>BUSINESS</h2>
+            <a href="category.html?name=Business">VIEW ALL →</a>
+        </div>
+        <div class="news-grid category-grid" id="business-news"></div>
+    </section>
 
+    <!-- TECHNOLOGY -->
+    <section class="homepage-section category-section">
+        <div class="section-heading">
+            <h2>TECHNOLOGY</h2>
+            <a href="category.html?name=Technology">VIEW ALL →</a>
+        </div>
+        <div class="news-grid category-grid" id="technology-news"></div>
+    </section>
 
-        <!-- FEATURED SECTION -->
-        <section class="featured">
+    <!-- OPINION -->
+    <section class="homepage-section category-section">
+        <div class="section-heading">
+            <h2>OPINION</h2>
+            <a href="category.html?name=Opinion">VIEW ALL →</a>
+        </div>
+        <div class="news-grid category-grid" id="opinion-news"></div>
+    </section>
 
-            <div>
+    <!-- WORLD -->
+    <section class="homepage-section category-section">
+        <div class="section-heading">
+            <h2>WORLD NEWS</h2>
+            <a href="category.html?name=World">VIEW ALL →</a>
+        </div>
+        <div class="news-grid category-grid" id="world-news"></div>
+    </section>
 
-                <span class="category">K SCOPE</span>
+</main>
 
-                <h2>Stay Informed. Stay Ahead.</h2>
+<footer>
+    <h2>K<span>SCOPE</span></h2>
 
-                <p>
-                    Get the latest news, analysis and developments
-                    from Kenya and across the world.
-                </p>
+    <p>News. Context. Perspective.</p>
+    <p>Phone: 0717663229</p>
+    <p>Email: olukaemmanuel733@gmail.com</p>
 
-            </div>
+    <p>&copy; 2026 K SCOPE. All rights reserved.</p>
+</footer>
 
-        </section>
-
-    </main>
-
-
-    <!-- FOOTER -->
-    <footer>
-
-        <h2>K<span>SCOPE</span></h2>
-
-        <p>News. Context. Perspective.</p>
-
-        <p>Phone: 0717663229</p>
-
-        <p>Email: olukaemmanuel733@gmail.com</p>
-
-        <p>&copy; 2026 K SCOPE. All rights reserved.</p>
-
-    </footer>
-
-
-    <!-- JAVASCRIPT -->
-    <script src="js/script.js" defer></script>
-    <script src="js/news.js" defer></script>
+<script src="js/script.js" defer></script>
+<script src="js/news.js" defer></script>
 
 </body>
-
 </html>

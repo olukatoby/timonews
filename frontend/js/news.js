@@ -6,7 +6,19 @@ const breakingNewsList = document.getElementById("breaking-news-list");
 
 let allArticles = [];
 
-// RELATIVE TIME
+const categorySections = {
+    "Politics": "politics-news",
+    "Entertainment": "entertainment-news",
+    "Counties": "counties-news",
+    "Sports": "sports-news",
+    "Business": "business-news",
+    "Technology": "technology-news",
+    "Opinion": "opinion-news",
+    "World": "world-news"
+};
+
+
+// RELATIVE PUBLISHING TIME
 function getRelativeTime(date) {
     if (!date) return "";
 
@@ -44,12 +56,12 @@ function getRelativeTime(date) {
 }
 
 
-// DISPLAY NEWS ARTICLES
+// DISPLAY ARTICLES
 function renderArticles(container, articles) {
     if (!container) return;
 
-    if (articles.length === 0) {
-        container.innerHTML = "<p>No matching articles found.</p>";
+    if (!articles.length) {
+        container.innerHTML = "<p>No articles available in this section.</p>";
         return;
     }
 
@@ -63,22 +75,19 @@ function renderArticles(container, articles) {
                     width="600"
                     height="400"
                     loading="${index === 0 ? "eager" : "lazy"}"
-                    fetchpriority="${index === 0 ? "high" : "auto"}"
                     decoding="async"
                     style="width:100%; height:200px; object-fit:cover; display:block;"
                 >
             ` : ""}
 
             <div class="news-info">
-
                 <span>${article.category || ""}</span>
 
                 <h3>${article.title || ""}</h3>
 
                 <p>${(article.content || "").substring(0, 120)}...</p>
 
-                <small class="publish-time"
-                    data-date="${article.created_at || ""}">
+                <small class="publish-time" data-date="${article.created_at || ""}">
                     ${getRelativeTime(article.created_at)}
                 </small>
 
@@ -87,11 +96,66 @@ function renderArticles(container, articles) {
                 <a href="article.html?id=${encodeURIComponent(article.id)}">
                     Read More
                 </a>
-
             </div>
 
         </article>
     `).join("");
+}
+
+
+// CHECK ARTICLES PUBLISHED WITHIN THE LAST 7 HOURS
+function getLatestArticles() {
+    const sevenHoursAgo = Date.now() - (7 * 60 * 60 * 1000);
+
+    return allArticles.filter(article => {
+        const published = new Date(article.created_at).getTime();
+
+        return !isNaN(published) && published >= sevenHoursAgo;
+    });
+}
+
+
+// LOAD CATEGORY SECTIONS
+function loadCategorySections() {
+    Object.entries(categorySections).forEach(([category, elementId]) => {
+        const container = document.getElementById(elementId);
+
+        if (!container) return;
+
+        const categoryArticles = allArticles
+            .filter(article =>
+                (article.category || "").toLowerCase() === category.toLowerCase()
+            )
+            .slice(0, 4);
+
+        renderArticles(container, categoryArticles);
+    });
+}
+
+
+// LOAD TRENDING NEWS
+async function loadTrendingNews() {
+    const container = document.getElementById("trending-news-grid");
+
+    if (!container) return;
+
+    try {
+        const response = await fetch(`${API_URL}/trending`);
+
+        if (!response.ok) {
+            throw new Error("Trending endpoint is not available yet");
+        }
+
+        const trendingArticles = await response.json();
+
+        renderArticles(container, trendingArticles.slice(0, 4));
+
+    } catch (error) {
+        console.warn("Trending news is not available yet:", error);
+
+        container.innerHTML =
+            "<p>Trending news will appear here once readership tracking is enabled.</p>";
+    }
 }
 
 
@@ -106,10 +170,12 @@ async function loadArticles() {
 
         allArticles = await response.json();
 
+        // Latest News: last 7 hours only
         if (newsGrid) {
-            renderArticles(newsGrid, allArticles);
+            renderArticles(newsGrid, getLatestArticles());
         }
 
+        // Category page support
         if (newsList) {
             const params = new URLSearchParams(window.location.search);
             const category = params.get("name");
@@ -122,17 +188,21 @@ async function loadArticles() {
             renderArticles(newsList, filteredArticles);
         }
 
+        // Separate homepage category sections
+        loadCategorySections();
+
+        // Trending News
+        loadTrendingNews();
+
     } catch (error) {
         console.error("News loading error:", error);
 
         if (newsGrid) {
-            newsGrid.innerHTML =
-                "<p>Unable to load news. Please try again.</p>";
+            newsGrid.innerHTML = "<p>Unable to load news. Please try again.</p>";
         }
 
         if (newsList) {
-            newsList.innerHTML =
-                "<p>Unable to load news. Please try again.</p>";
+            newsList.innerHTML = "<p>Unable to load news. Please try again.</p>";
         }
     }
 }
@@ -161,17 +231,11 @@ async function loadBreakingNews() {
         }
 
         breakingArticles.forEach((article, index) => {
-
             const link = document.createElement("a");
 
             link.href = `article.html?id=${encodeURIComponent(article.id)}`;
             link.textContent = article.title;
             link.className = "breaking-headline";
-
-            link.setAttribute(
-                "aria-label",
-                `Read breaking news: ${article.title}`
-            );
 
             breakingNewsList.appendChild(link);
 
@@ -183,18 +247,13 @@ async function loadBreakingNews() {
 
                 breakingNewsList.appendChild(separator);
             }
-
         });
 
     } catch (error) {
         console.error("Breaking news loading error:", error);
 
-        breakingNewsList.replaceChildren();
-
-        const message = document.createElement("span");
-        message.textContent = "Breaking news is temporarily unavailable.";
-
-        breakingNewsList.appendChild(message);
+        breakingNewsList.textContent =
+            "Breaking news is temporarily unavailable.";
     }
 }
 
@@ -207,16 +266,19 @@ function searchNews() {
 
     const searchTerm = input.value.toLowerCase().trim();
 
+    if (!searchTerm) {
+        renderArticles(newsGrid, getLatestArticles());
+        return;
+    }
+
     const results = allArticles.filter(article => {
         const title = (article.title || "").toLowerCase();
         const category = (article.category || "").toLowerCase();
         const content = (article.content || "").toLowerCase();
 
-        return (
-            title.includes(searchTerm) ||
+        return title.includes(searchTerm) ||
             category.includes(searchTerm) ||
-            content.includes(searchTerm)
-        );
+            content.includes(searchTerm);
     });
 
     renderArticles(newsGrid, results);
@@ -248,17 +310,21 @@ loadBreakingNews();
 setInterval(loadBreakingNews, 30000);
 
 
-// UPDATE RELATIVE PUBLISHING TIMES
+// UPDATE PUBLISHING TIMES EVERY MINUTE
 setInterval(() => {
-
     document.querySelectorAll(".publish-time").forEach(element => {
-
         const date = element.getAttribute("data-date");
 
         if (date) {
             element.textContent = getRelativeTime(date);
         }
-
     });
+}, 60000);
 
+
+// REFRESH LATEST NEWS EVERY MINUTE
+setInterval(() => {
+    if (newsGrid) {
+        renderArticles(newsGrid, getLatestArticles());
+    }
 }, 60000);

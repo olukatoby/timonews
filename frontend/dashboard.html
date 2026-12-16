@@ -115,6 +115,10 @@
             font-size: 15px;
         }
 
+        select {
+            cursor: pointer;
+        }
+
         textarea {
             min-height: 200px;
             resize: vertical;
@@ -246,17 +250,23 @@
 
             <label for="category">News Category</label>
             <select id="category" required>
-                <option value="">Select Category</option>
-                <option>Politics</option>
-                <option>Sports</option>
-                <option>Technology</option>
-                <option>Business</option>
-                <option>Opinion</option>
-                <option>Counties</option>
+                <option value="">Select a category</option>
+                <option value="Politics">Politics</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Sports">Sports</option>
+                <option value="Technology">Technology</option>
+                <option value="Business">Business</option>
+                <option value="Opinion">Opinion</option>
+                <option value="Counties">Counties</option>
+                <option value="World">World</option>
             </select>
 
             <label for="image">Article Image</label>
-            <input type="file" id="image" accept="image/*">
+            <input
+                type="file"
+                id="image"
+                accept="image/*"
+            >
 
             <label for="content">Article Content</label>
             <textarea
@@ -298,16 +308,23 @@
 </main>
 
 <script>
-    const adminToken = sessionStorage.getItem("adminToken");
-
-    if (!adminToken) {
+    // Check administrator login.
+    if (!sessionStorage.getItem("adminToken")) {
         window.location.replace("admin.html");
     } else {
-        document.write('<script src="js/dashboard.js"><\/script>');
+        // Load dashboard.js only once.
+        const script = document.createElement("script");
+        script.src = "js/dashboard.js";
+        script.onload = function() {
+            console.log("K SCOPE dashboard loaded successfully.");
+        };
+        script.onerror = function() {
+            console.error("Could not load dashboard.js");
+        };
+        document.body.appendChild(script);
     }
-</script>
 
-<script>
+    // Logout functionality.
     document.getElementById("logoutButton").addEventListener("click", function(event) {
         event.preventDefault();
 
