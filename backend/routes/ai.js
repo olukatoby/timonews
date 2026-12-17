@@ -4,10 +4,14 @@ const OpenAI = require("openai");
 const pool = require("../config/db");
 const { rateLimit } = require("express-rate-limit");
 
-const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY
-});
+// Initialise OpenAI only when an API key is available.
+const openai = process.env.OPENAI_API_KEY
+    ? new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY
+    })
+    : null;
 
+// AI rate limiter
 const aiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
@@ -16,8 +20,20 @@ const aiLimiter = rateLimit({
     }
 });
 
-// TEST OPENAI WITHOUT SUPABASE
-router.get("/test", async (req, res) => {
+// Check whether OpenAI is configured
+function checkOpenAI(req, res, next) {
+    if (!openai) {
+        return res.status(503).json({
+            status: "UNAVAILABLE",
+            message: "K SCOPE AI is temporarily unavailable. Please try again later."
+        });
+    }
+
+    next();
+}
+
+// TEST OPENAI
+router.get("/test", checkOpenAI, async (req, res) => {
     try {
         const response = await openai.responses.create({
             model: "gpt-6.2-sol",
@@ -35,16 +51,13 @@ router.get("/test", async (req, res) => {
 
         res.status(error.status || 500).json({
             status: "FAILED",
-            error: error.message,
-            error_code: error.code || null,
-            error_type: error.type || null,
-            http_status: error.status || null
+            message: "OpenAI test failed."
         });
     }
 });
 
 // K SCOPE AI CHAT
-router.post("/chat", aiLimiter, async (req, res) => {
+router.post("/chat", aiLimiter, checkOpenAI, async (req, res) => {
     try {
         const { message } = req.body;
 
@@ -79,6 +92,7 @@ Published: ${article.created_at}
         // SEND REQUEST TO OPENAI
         const response = await openai.responses.create({
             model: "gpt-6.2-sol",
+
             instructions: `
 You are K SCOPE AI, the official assistant for K SCOPE,
 a Kenyan digital news platform.
@@ -97,6 +111,7 @@ Be helpful, accurate, neutral and easy to understand.
 PUBLISHED K SCOPE NEWS:
 ${newsContext || "No published articles are available."}
             `,
+
             input: message.trim(),
             max_output_tokens: 500
         });
@@ -109,9 +124,7 @@ ${newsContext || "No published articles are available."}
         console.error("K SCOPE AI CHAT ERROR:", error);
 
         res.status(error.status || 500).json({
-            message: "AI request failed.",
-            error: error.message,
-            error_code: error.code || null
+            message: "AI request failed."
         });
     }
 });
